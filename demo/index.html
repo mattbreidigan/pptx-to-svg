@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Electronic Component SVG Library</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css">
+  <style>
+    :root {
+      --app-accent: #0066cc;
+      --panel-dark: #1e1e2e;
+      --panel-dark-2: #272739;
+      --panel-border: #343449;
+      --text-light: #f4f5fb;
+      --text-muted: #a9adbd;
+      --center-bg: #f8f8f8;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #20232a; }
+    body { overflow: hidden; background: var(--center-bg); }
+    button, input { font: inherit; }
+    .app { display: flex; height: 100vh; width: 100vw; }
+    .panel { min-width: 260px; height: 100%; overflow: hidden; }
+    .left, .right { background: var(--panel-dark); color: var(--text-light); }
+    .center { background: var(--center-bg); color: #1d2430; }
+    .panel-inner { height: 100%; display: flex; flex-direction: column; }
+    .header { height: 56px; flex: 0 0 56px; display: flex; align-items: center; gap: 10px; padding: 0 16px; border-bottom: 1px solid var(--panel-border); font-weight: 700; }
+    .center .header { border-color: #dedede; }
+    .content { flex: 1; min-height: 0; overflow: auto; padding: 16px; }
+    .gutter { background: #111827; background-clip: padding-box; }
+    .gutter.gutter-horizontal { cursor: col-resize; width: 8px; }
+    .search { width: 100%; height: 36px; border: 1px solid var(--panel-border); border-radius: 6px; background: #141420; color: var(--text-light); padding: 0 10px; outline: none; }
+    .upload-box { border: 1px solid var(--panel-border); border-radius: 8px; background: #171724; padding: 12px; margin-bottom: 14px; }
+    .upload-title { margin: 0 0 8px; font-size: 13px; font-weight: 700; color: var(--text-light); }
+    .file-input { width: 100%; font-size: 12px; color: var(--text-muted); margin-bottom: 10px; }
+    .upload-row { display: flex; gap: 8px; align-items: center; }
+    .upload-btn, .clear-btn { border: 1px solid var(--app-accent); border-radius: 6px; background: var(--app-accent); color: #ffffff; min-height: 34px; padding: 0 12px; cursor: pointer; }
+    .clear-btn { border-color: #7f1d1d; background: #7f1d1d; }
+    .upload-btn:disabled, .clear-btn:disabled { opacity: .55; cursor: not-allowed; }
+    .status-text { margin-top: 10px; font-size: 12px; line-height: 1.35; color: var(--text-muted); }
+    .progress-list { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 12px; color: var(--text-muted); }
+    .progress-list li { border-left: 2px solid var(--app-accent); padding-left: 8px; }
+    .filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 12px 0; }
+    .filter-btn, .tool-btn, .action-btn { border: 1px solid var(--panel-border); border-radius: 6px; background: var(--panel-dark-2); color: var(--text-light); min-height: 34px; cursor: pointer; }
+    .filter-btn.active, .tool-btn.active { background: var(--app-accent); border-color: var(--app-accent); }
+    .component-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .component-card { border: 1px solid var(--panel-border); border-radius: 8px; background: #171724; padding: 10px; color: var(--text-light); cursor: pointer; text-align: center; transition: border-color .15s, background .15s; }
+    .component-card:hover, .component-card.selected { border-color: var(--app-accent); background: #202034; }
+    .thumb { height: 86px; display: grid; place-items: center; background: #ffffff; border-radius: 6px; margin-bottom: 8px; }
+    .thumb svg { width: 72px; height: 72px; }
+    .card-label { font-size: 12px; line-height: 1.25; color: var(--text-light); }
+    .inspector-wrap { min-height: 100%; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+    .empty { margin: auto; color: #687083; }
+    .canvas-stage { width: min(420px, 100%); aspect-ratio: 1; display: grid; place-items: center; border: 1px solid #d7dce5; background: #fff; }
+    .canvas-stage svg { width: 280px; height: 280px; overflow: visible; }
+    .toggle-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+    .center .tool-btn { background: #ffffff; color: #1d2430; border-color: #cfd6e2; padding: 0 12px; }
+    .center .tool-btn.active { background: var(--app-accent); color: #ffffff; border-color: var(--app-accent); }
+    .before-after { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); border: 1px solid #d7dce5; background: #fff; min-height: 220px; }
+    .compare-pane { min-width: 0; padding: 12px; display: flex; flex-direction: column; gap: 8px; align-items: center; border-right: 1px solid #d7dce5; }
+    .compare-pane:last-child { border-right: 0; }
+    .compare-label { font-size: 12px; font-weight: 700; color: #4b5568; align-self: flex-start; }
+    .compare-pane img, .compare-pane svg { max-width: 100%; width: 220px; height: 170px; object-fit: contain; }
+    .section { border-top: 1px solid var(--panel-border); padding: 14px 0; }
+    .section:first-child { border-top: 0; padding-top: 0; }
+    .section-title { margin: 0 0 10px; font-size: 13px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .04em; }
+    .kv { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .kv th, .kv td { border-bottom: 1px solid var(--panel-border); padding: 8px 0; text-align: left; }
+    .kv th { color: var(--text-muted); font-weight: 500; width: 42%; }
+    .control { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; margin: 10px 0; font-size: 13px; color: var(--text-muted); }
+    .control input[type="color"] { width: 42px; height: 28px; border: 0; background: transparent; }
+    .control input[type="range"] { width: 120px; }
+    .source-actions { display: flex; gap: 8px; margin-bottom: 8px; }
+    .action-btn { padding: 0 10px; }
+    pre[class*="language-"] { max-height: 300px; overflow: auto; border-radius: 6px; font-size: 12px; }
+    .error { color: #fca5a5; }
+    .pin-highlight { stroke: #ffbf00 !important; stroke-width: 2.5 !important; vector-effect: non-scaling-stroke; }
+    @media (max-width: 900px) {
+      .app { flex-direction: column; overflow: auto; height: auto; }
+      body { overflow: auto; }
+      .panel { width: 100% !important; height: auto; min-height: 360px; }
+      .before-after { grid-template-columns: 1fr; }
+      .compare-pane { border-right: 0; border-bottom: 1px solid #d7dce5; }
+      .compare-pane:last-child { border-bottom: 0; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <aside class="panel left" id="leftPanel">
+      <div class="panel-inner">
+        <div class="header">Component Library</div>
+        <div class="content">
+          <form class="upload-box" id="uploadForm">
+            <p class="upload-title">Upload PPTX</p>
+            <input class="file-input" id="pptxInput" name="pptx" type="file" accept=".pptx">
+            <div class="upload-row">
+              <button class="upload-btn" id="uploadBtn" type="submit">Convert</button>
+              <button class="clear-btn" id="clearSvgBtn" type="button">Clear SVGs</button>
+            </div>
+            <div class="status-text" id="uploadStatus">Upload a PowerPoint file with supported component slides.</div>
+            <ul class="progress-list" id="progressList"></ul>
+          </form>
+          <input class="search" id="search" type="search" placeholder="Search components">
+          <div class="filters" id="filters">
+            <button class="filter-btn active" data-filter="all">All</button>
+            <button class="filter-btn" data-filter="passive">Passive</button>
+            <button class="filter-btn" data-filter="active">Active</button>
+            <button class="filter-btn" data-filter="logic">Logic</button>
+          </div>
+          <div class="component-grid" id="componentGrid"></div>
+        </div>
+      </div>
+    </aside>
+    <section class="panel center" id="centerPanel">
+      <div class="panel-inner">
+        <div class="header">Inspector <span id="inspectorName"></span></div>
+        <div class="content">
+          <div class="inspector-wrap" id="inspector"><div class="empty">Select a component to inspect</div></div>
+        </div>
+      </div>
+    </section>
+    <aside class="panel right" id="rightPanel">
+      <div class="panel-inner">
+        <div class="header">Properties</div>
+        <div class="content">
+          <section class="section">
+            <h2 class="section-title">Metadata</h2>
+            <table class="kv" id="metadata"></table>
+          </section>
+          <section class="section">
+            <h2 class="section-title">Theme Controls</h2>
+            <label class="control">Stroke color <input id="strokeColor" type="color" value="#1a1a1a"></label>
+            <label class="control">Fill color <input id="fillColor" type="color" value="#ffffff"></label>
+            <label class="control">Pin color <input id="pinColor" type="color" value="#0066cc"></label>
+            <label class="control">Label color <input id="labelColor" type="color" value="#444444"></label>
+            <label class="control">Stroke width <span><input id="strokeWidth" type="range" min="1" max="5" value="2"> <b id="strokeValue">2</b></span></label>
+          </section>
+          <section class="section">
+            <h2 class="section-title">SVG Source</h2>
+            <div class="source-actions">
+              <button class="action-btn" id="copyBtn">COPY</button>
+              <button class="action-btn" id="downloadBtn">DOWNLOAD</button>
+            </div>
+            <pre><code class="language-markup" id="sourceCode">Select a component to inspect</code></pre>
+          </section>
+        </div>
+      </div>
+    </aside>
+  </main>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/split.js/1.6.5/split.min.js"></script>
+  <script>
+    let components = [];
+    const defaults = { stroke: "#1a1a1a", fill: "#ffffff", pin: "#0066cc", label: "#444444", width: "2" };
+    let selected = null;
+    let selectedSvg = "";
+    let showPins = false;
+    let showLayers = false;
+    let activeFilter = "all";
+    const svgCache = new Map();
+
+    const grid = document.getElementById("componentGrid");
+    const search = document.getElementById("search");
+    const inspector = document.getElementById("inspector");
+    const inspectorName = document.getElementById("inspectorName");
+    const metadata = document.getElementById("metadata");
+    const sourceCode = document.getElementById("sourceCode");
+    const uploadForm = document.getElementById("uploadForm");
+    const uploadBtn = document.getElementById("uploadBtn");
+    const clearSvgBtn = document.getElementById("clearSvgBtn");
+    const uploadStatus = document.getElementById("uploadStatus");
+    const progressList = document.getElementById("progressList");
+
+    if (window.Split && window.innerWidth > 900) {
+      Split(["#leftPanel", "#centerPanel", "#rightPanel"], { sizes: [25, 45, 30], minSize: [260, 340, 300], gutterSize: 8 });
+    }
+
+    function escapeHtml(value) {
+      return value.replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[char]));
+    }
+
+    async function fetchText(path) {
+      if (svgCache.has(path)) return svgCache.get(path);
+      const response = await fetch(path);
+      if (!response.ok) throw new Error("Component file not found");
+      const text = await response.text();
+      svgCache.set(path, text);
+      return text;
+    }
+
+    function componentKey(item) {
+      return item.id || item.fileUrl || item.name;
+    }
+
+    function updateSelectedCard() {
+      const selectedKey = selected ? componentKey(selected) : "";
+      grid.querySelectorAll(".component-card").forEach(card => {
+        card.classList.toggle("selected", card.dataset.key === selectedKey);
+      });
+    }
+
+    async function renderCards() {
+      const query = search.value.trim().toLowerCase();
+      const filtered = components.filter(item => (activeFilter === "all" || item.type === activeFilter) && item.label.toLowerCase().includes(query));
+      grid.innerHTML = "";
+      if (!filtered.length) {
+        grid.innerHTML = '<div class="status-text">No SVG files yet. Upload a PPTX to generate components.</div>';
+        return;
+      }
+      for (const item of filtered) {
+        const card = document.createElement("button");
+        card.className = "component-card";
+        card.dataset.key = componentKey(item);
+        card.type = "button";
+        card.innerHTML = `<div class="thumb"></div><div class="card-label">${item.label}</div>`;
+        card.addEventListener("click", () => selectComponent(item));
+        grid.appendChild(card);
+        try {
+          card.querySelector(".thumb").innerHTML = await fetchText(item.fileUrl);
+        } catch {
+          card.querySelector(".thumb").textContent = "Missing";
+        }
+      }
+      updateSelectedCard();
+    }
+
+    function applyTheme() {
+      const svg = inspector.querySelector(".canvas-stage svg");
+      const after = inspector.querySelector(".after-svg svg");
+      for (const node of [svg, after]) {
+        if (!node) continue;
+        node.style.setProperty("--stroke", document.getElementById("strokeColor").value);
+        node.style.setProperty("--fill", document.getElementById("fillColor").value);
+        node.style.setProperty("--pin-color", document.getElementById("pinColor").value);
+        node.style.setProperty("--label-color", document.getElementById("labelColor").value);
+        node.style.setProperty("--stroke-width", document.getElementById("strokeWidth").value);
+      }
+      document.getElementById("strokeValue").textContent = document.getElementById("strokeWidth").value;
+      updateOverlays();
+    }
+
+    function updateOverlays() {
+      const svg = inspector.querySelector(".canvas-stage svg");
+      if (!svg) return;
+      svg.querySelectorAll(".pin-highlight").forEach(node => node.classList.remove("pin-highlight"));
+      svg.querySelectorAll(".layer-boxes").forEach(node => node.remove());
+      if (showPins) svg.querySelectorAll("#pins circle").forEach(node => node.classList.add("pin-highlight"));
+      if (showLayers) {
+        const colors = { pins: "#2563eb", body: "#16a34a", labels: "#f97316", overlay: "#6b7280" };
+        const layer = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        layer.setAttribute("class", "layer-boxes");
+        Object.entries(colors).forEach(([id, color]) => {
+          const group = svg.querySelector(`#${id}`);
+          if (!group) return;
+          const box = group.getBBox();
+          const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+          rect.setAttribute("x", box.x);
+          rect.setAttribute("y", box.y);
+          rect.setAttribute("width", box.width);
+          rect.setAttribute("height", box.height);
+          rect.setAttribute("fill", "none");
+          rect.setAttribute("stroke", color);
+          rect.setAttribute("stroke-width", "1");
+          rect.setAttribute("vector-effect", "non-scaling-stroke");
+          layer.appendChild(rect);
+        });
+        svg.appendChild(layer);
+      }
+    }
+
+    function renderMetadata(svgRoot) {
+      const rows = [
+        ["Component name", svgRoot.getAttribute("data-component") || selected.name],
+        ["Type", selected.type],
+        ["Pin count", svgRoot.getAttribute("data-pins") || selected.pins],
+        ["Standard", svgRoot.getAttribute("data-standard") || "IEEE"],
+        ["Version", svgRoot.getAttribute("data-version") || "1.0"]
+      ];
+      metadata.innerHTML = rows.map(([key, value]) => `<tr><th>${key}</th><td>${value}</td></tr>`).join("");
+    }
+
+    function renderInspector(svgText) {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(svgText, "image/svg+xml");
+      const svgRoot = doc.documentElement;
+      renderMetadata(svgRoot);
+      inspectorName.textContent = `- ${selected.label}`;
+      inspector.innerHTML = `
+        <div class="canvas-stage">${svgText}</div>
+        <div class="toggle-row">
+          <button class="tool-btn" id="pinsToggle">Show Pins</button>
+          <button class="tool-btn" id="layersToggle">Show Layers</button>
+          <button class="tool-btn" id="resetView">Reset View</button>
+        </div>
+        <div class="before-after">
+          <div class="compare-pane"><div class="compare-label">Before</div>${selected.slideImage ? `<img src="../source/pptx-slides-as-images/${selected.slideImage}" alt="${selected.label} source slide">` : `<div class="empty">Uploaded source saved on server</div>`}</div>
+          <div class="compare-pane after-svg"><div class="compare-label">After</div>${svgText}</div>
+        </div>`;
+      document.getElementById("pinsToggle").addEventListener("click", event => {
+        showPins = !showPins;
+        event.currentTarget.classList.toggle("active", showPins);
+        updateOverlays();
+      });
+      document.getElementById("layersToggle").addEventListener("click", event => {
+        showLayers = !showLayers;
+        event.currentTarget.classList.toggle("active", showLayers);
+        updateOverlays();
+      });
+      document.getElementById("resetView").addEventListener("click", resetView);
+      sourceCode.innerHTML = escapeHtml(svgText);
+      Prism.highlightElement(sourceCode);
+      applyTheme();
+    }
+
+    async function selectComponent(item) {
+      selected = item;
+      showPins = false;
+      showLayers = false;
+      updateSelectedCard();
+      try {
+        selectedSvg = await fetchText(item.fileUrl);
+        renderInspector(selectedSvg);
+      } catch (error) {
+        selectedSvg = "";
+        inspector.innerHTML = `<div class="empty error">${error.message}</div>`;
+        metadata.innerHTML = "";
+        sourceCode.textContent = "Component file not found";
+        Prism.highlightElement(sourceCode);
+      }
+    }
+
+    function resetView() {
+      showPins = false;
+      showLayers = false;
+      document.getElementById("strokeColor").value = defaults.stroke;
+      document.getElementById("fillColor").value = defaults.fill;
+      document.getElementById("pinColor").value = defaults.pin;
+      document.getElementById("labelColor").value = defaults.label;
+      document.getElementById("strokeWidth").value = defaults.width;
+      inspector.querySelectorAll(".tool-btn").forEach(button => button.classList.remove("active"));
+      applyTheme();
+    }
+
+    document.getElementById("filters").addEventListener("click", event => {
+      const button = event.target.closest("[data-filter]");
+      if (!button) return;
+      activeFilter = button.dataset.filter;
+      document.querySelectorAll(".filter-btn").forEach(node => node.classList.toggle("active", node === button));
+      renderCards();
+    });
+    search.addEventListener("input", renderCards);
+    ["strokeColor", "fillColor", "pinColor", "labelColor", "strokeWidth"].forEach(id => document.getElementById(id).addEventListener("input", applyTheme));
+    document.getElementById("copyBtn").addEventListener("click", async event => {
+      if (!selectedSvg) return;
+      await navigator.clipboard.writeText(selectedSvg);
+      event.currentTarget.textContent = "Copied!";
+      setTimeout(() => { event.currentTarget.textContent = "COPY"; }, 2000);
+    });
+    document.getElementById("downloadBtn").addEventListener("click", () => {
+      if (!selectedSvg || !selected) return;
+      const blob = new Blob([selectedSvg], { type: "image/svg+xml" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${selected.name}.svg`;
+      link.click();
+      URL.revokeObjectURL(url);
+    });
+
+    function progressLabel(event) {
+      if (event.event === "processing") return `Slide ${event.slide}: converting ${event.component}`;
+      if (event.event === "saved") return `Slide ${event.slide}: saved ${event.filename}`;
+      if (event.event === "skip") return `Slide ${event.slide}: skipped`;
+      if (event.event === "complete") return `Complete: ${event.converted.length} SVG file(s)`;
+      return event.message || event.event;
+    }
+
+    function renderProgress(job) {
+      uploadStatus.textContent = `${job.status}: ${job.message}`;
+      progressList.innerHTML = job.progress.slice(-8).map(event => `<li>${progressLabel(event)}</li>`).join("");
+    }
+
+    async function pollJob(jobId) {
+      const response = await fetch(`/api/jobs/${jobId}`);
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || "Could not read job status");
+      const job = payload.job;
+      renderProgress(job);
+      if (job.status === "complete") {
+        components = job.results.map(item => ({
+          id: `${job.id}/${item.filename}`,
+          name: item.name,
+          label: `${item.label} (slide ${item.slide})`,
+          type: item.type,
+          pins: item.pins,
+          fileUrl: `/jobs/${job.id}/components/${item.filename}`
+        }));
+        activeFilter = "all";
+        document.querySelectorAll(".filter-btn").forEach(node => node.classList.toggle("active", node.dataset.filter === "all"));
+        selected = null;
+        inspectorName.textContent = "";
+        inspector.innerHTML = '<div class="empty">Select a converted component to inspect</div>';
+        await renderCards();
+        if (components[0]) selectComponent(components[0]);
+        uploadBtn.disabled = false;
+        return;
+      }
+      if (job.status === "failed") {
+        uploadBtn.disabled = false;
+        return;
+      }
+      setTimeout(() => pollJob(jobId).catch(error => {
+        uploadStatus.textContent = error.message;
+        uploadBtn.disabled = false;
+      }), 700);
+    }
+
+    uploadForm.addEventListener("submit", async event => {
+      event.preventDefault();
+      const file = document.getElementById("pptxInput").files[0];
+      if (!file) {
+        uploadStatus.textContent = "Choose a .pptx file first.";
+        return;
+      }
+      uploadBtn.disabled = true;
+      uploadStatus.textContent = "Checking file suitability...";
+      progressList.innerHTML = "";
+      const form = new FormData();
+      form.append("pptx", file);
+      try {
+        const response = await fetch("/api/upload", { method: "POST", body: form });
+        const payload = await response.json();
+        if (!response.ok) {
+          const details = payload.analysis?.errors?.join(" ") || payload.error || "Upload failed";
+          uploadStatus.textContent = details;
+          progressList.innerHTML = (payload.analysis?.warnings || []).map(warning => `<li>${warning}</li>`).join("");
+          uploadBtn.disabled = false;
+          return;
+        }
+        renderProgress(payload.job);
+        pollJob(payload.jobId);
+      } catch (error) {
+        uploadStatus.textContent = error.message;
+        uploadBtn.disabled = false;
+      }
+    });
+
+    clearSvgBtn.addEventListener("click", async () => {
+      const confirmed = window.confirm("Clear all SVG files generated from uploaded PPTX files?");
+      if (!confirmed) return;
+      clearSvgBtn.disabled = true;
+      uploadStatus.textContent = "Clearing SVG files...";
+      try {
+        const response = await fetch("/api/svg-files", { method: "DELETE" });
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.error || "Could not clear SVG files");
+        components = [];
+        selected = null;
+        selectedSvg = "";
+        svgCache.clear();
+        inspectorName.textContent = "";
+        inspector.innerHTML = '<div class="empty">SVG files cleared</div>';
+        metadata.innerHTML = "";
+        sourceCode.textContent = "SVG files cleared";
+        Prism.highlightElement(sourceCode);
+        progressList.innerHTML = "";
+        uploadStatus.textContent = `Cleared ${payload.removed} SVG file(s). Upload a PPTX to convert again.`;
+        await renderCards();
+      } catch (error) {
+        uploadStatus.textContent = error.message;
+      } finally {
+        clearSvgBtn.disabled = false;
+      }
+    });
+
+    renderCards();
+  </script>
+</body>
+</html>
